@@ -4,79 +4,224 @@
         x:Class="Vault.Desktop.Views.MainWindow"
         x:DataType="vm:MainWindowViewModel"
         Title="DragonVault"
-        Width="900" Height="580"
+        Width="1120" Height="740"
+        MinWidth="860" MinHeight="600"
         WindowStartupLocation="CenterScreen">
 
-    <Grid RowDefinitions="Auto,*,Auto" Margin="20">
-        <!-- Header -->
-        <DockPanel Grid.Row="0" Margin="0,0,0,16">
-            <TextBlock Text="DragonVault" FontSize="22" FontWeight="SemiBold" VerticalAlignment="Center" />
-            <Button Content="Lock" Command="{Binding LockVaultCommand}"
-                    IsVisible="{Binding IsUnlocked}" DockPanel.Dock="Right" />
-        </DockPanel>
-
-        <!-- Lock Screen -->
-        <Border Grid.Row="1" IsVisible="{Binding !IsUnlocked}"
-                MaxWidth="380" HorizontalAlignment="Center" VerticalAlignment="Center"
-                Padding="24" CornerRadius="10" BorderThickness="1" BorderBrush="#33888888">
-            <StackPanel Spacing="12">
-                <TextBlock Text="{Binding StatusMessage}" FontWeight="Medium" TextWrapping="Wrap" />
-                <TextBox Watermark="Master password"
-                         PasswordChar="•"
-                         Text="{Binding MasterPassword, Mode=TwoWay}" />
-                <Button Content="Create Vault"
-                        Command="{Binding CreateOrUnlockCommand}"
-                        IsVisible="{Binding !VaultExists}"
-                        HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
-                <Button Content="Unlock Vault"
-                        Command="{Binding CreateOrUnlockCommand}"
-                        IsVisible="{Binding VaultExists}"
-                        HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
-            </StackPanel>
-        </Border>
-
-        <!-- Unlocked Master-Detail -->
-        <Grid Grid.Row="1" IsVisible="{Binding IsUnlocked}" ColumnDefinitions="280,16,*">
-            <Border Grid.Column="0" Padding="10" CornerRadius="8" BorderThickness="1" BorderBrush="#33888888">
-                <DockPanel LastChildFill="True">
-                    <TextBox DockPanel.Dock="Top" Watermark="Search entries..."
-                             Text="{Binding SearchQuery, Mode=TwoWay}" Margin="0,0,0,10" />
-                    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="6" Margin="0,0,0,10">
-                        <Button Content="Add" Command="{Binding AddEntryCommand}" />
-                        <Button Content="Edit" Command="{Binding EditSelectedEntryCommand}"
-                                IsEnabled="{Binding SelectedEntry, Converter={x:Static ObjectConverters.IsNotNull}}" />
-                        <Button Content="Delete" Command="{Binding DeleteSelectedEntryCommand}"
-                                IsEnabled="{Binding SelectedEntry, Converter={x:Static ObjectConverters.IsNotNull}}" />
+    <Grid RowDefinitions="*" Margin="18">
+        <!-- Locked state -->
+        <Grid IsVisible="{Binding !IsUnlocked}">
+            <Border Classes="surface-card"
+                    MaxWidth="430"
+                    Padding="34"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center">
+                <StackPanel Spacing="18">
+                    <StackPanel Spacing="8" HorizontalAlignment="Center">
+                        <Border Width="58" Height="58" CornerRadius="18"
+                                Background="#160A84FF"
+                                HorizontalAlignment="Center">
+                            <TextBlock Text="D" FontSize="30" FontWeight="Bold"
+                                       Foreground="{DynamicResource AccentBrush}"
+                                       HorizontalAlignment="Center"
+                                       VerticalAlignment="Center" />
+                        </Border>
+                        <TextBlock Text="DragonVault" FontSize="25" FontWeight="SemiBold"
+                                   HorizontalAlignment="Center" />
+                        <TextBlock Text="Your passwords, protected locally."
+                                   Classes="secondary" FontSize="13"
+                                   HorizontalAlignment="Center" />
                     </StackPanel>
-                    <ListBox ItemsSource="{Binding Entries}" SelectedItem="{Binding SelectedEntry}">
-                        <ListBox.ItemTemplate>
-                            <DataTemplate>
-                                <StackPanel Margin="4">
-                                    <TextBlock Text="{Binding Title}" FontWeight="SemiBold" />
-                                    <TextBlock Text="{Binding Username}" FontSize="12" Opacity="0.7" />
-                                </StackPanel>
-                            </DataTemplate>
-                        </ListBox.ItemTemplate>
-                    </ListBox>
-                </DockPanel>
-            </Border>
 
-            <Border Grid.Column="2" Padding="18" CornerRadius="8" BorderThickness="1" BorderBrush="#33888888">
-                <StackPanel Spacing="12" IsEnabled="{Binding SelectedEntry, Converter={x:Static ObjectConverters.IsNotNull}}">
-                    <TextBlock Text="{Binding SelectedEntry.Title}" FontSize="18" FontWeight="SemiBold" />
-                    <TextBlock Text="{Binding SelectedEntry.Username}" Opacity="0.8" />
-                    <StackPanel Orientation="Horizontal" Spacing="8">
-                        <Button Content="Reveal / Hide" Command="{Binding ToggleRevealCommand}" />
-                        <Button Content="Copy (20s)" Command="{Binding CopySelectedSecretCommand}" />
-                        <Button Content="Generate" Command="{Binding GenerateSamplePasswordCommand}" />
+                    <Border Height="1" Background="{DynamicResource HairlineBrush}" />
+
+                    <TextBlock Text="{Binding StatusMessage}" Classes="secondary"
+                               FontSize="13" TextWrapping="Wrap"
+                               HorizontalAlignment="Center" />
+                    <StackPanel Spacing="7">
+                        <TextBlock Text="Master password" FontSize="12"
+                                   FontWeight="SemiBold" Classes="secondary" />
+                        <TextBox Watermark="Enter your master password"
+                                 PasswordChar="•"
+                                 Text="{Binding MasterPassword, Mode=TwoWay}" />
                     </StackPanel>
-                    <TextBox Text="{Binding RevealedSecret}" IsReadOnly="True"
-                             IsVisible="{Binding IsSecretVisible}" />
+                    <Button Classes="accent"
+                            Content="Create Vault"
+                            Command="{Binding CreateOrUnlockCommand}"
+                            IsVisible="{Binding !VaultExists}"
+                            HorizontalAlignment="Stretch"
+                            HorizontalContentAlignment="Center" />
+                    <Button Classes="accent"
+                            Content="Unlock Vault"
+                            Command="{Binding CreateOrUnlockCommand}"
+                            IsVisible="{Binding VaultExists}"
+                            HorizontalAlignment="Stretch"
+                            HorizontalContentAlignment="Center" />
+                    <TextBlock Text="Stored on this device. Never synced."
+                               Classes="secondary" FontSize="11"
+                               HorizontalAlignment="Center" />
                 </StackPanel>
             </Border>
         </Grid>
 
-        <!-- Footer -->
-        <TextBlock Grid.Row="2" Text="{Binding StatusMessage}" Opacity="0.7" Margin="0,12,0,0" />
+        <!-- Unlocked state -->
+        <Grid IsVisible="{Binding IsUnlocked}"
+              ColumnDefinitions="292,1,*"
+              RowDefinitions="Auto,*"
+              ColumnSpacing="0">
+            <Border Grid.Column="0" Grid.RowSpan="2"
+                    Background="{DynamicResource SidebarSurfaceBrush}"
+                    CornerRadius="14"
+                    Padding="16">
+                <Grid RowDefinitions="Auto,Auto,Auto,*">
+                    <Grid ColumnDefinitions="*,Auto" Margin="2,2,2,18">
+                        <StackPanel Spacing="2">
+                            <TextBlock Text="DragonVault" FontSize="21"
+                                       FontWeight="SemiBold" />
+                            <TextBlock Text="PASSWORDS" FontSize="10"
+                                       Classes="secondary" CharacterSpacing="1.5" />
+                        </StackPanel>
+                        <Button Grid.Column="1" Classes="ghost"
+                                Content="＋" FontSize="22" Padding="8,2"
+                                Command="{Binding AddEntryCommand}"
+                                ToolTip.Tip="Add a password" />
+                    </Grid>
+
+                    <TextBox Grid.Row="1" Classes="search-field"
+                             Watermark="Search passwords"
+                             Text="{Binding SearchQuery, Mode=TwoWay}"
+                             Margin="0,0,0,14" />
+
+                    <TextBlock Grid.Row="2" Text="ALL PASSWORDS"
+                               FontSize="10" FontWeight="SemiBold"
+                               Classes="secondary" CharacterSpacing="1.2"
+                               Margin="4,0,0,8" />
+
+                    <ListBox Grid.Row="3"
+                             ItemsSource="{Binding Entries}"
+                             SelectedItem="{Binding SelectedEntry}">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel Spacing="3">
+                                    <TextBlock Text="{Binding Title}"
+                                               FontSize="13" FontWeight="SemiBold"
+                                               TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Text="{Binding Username}"
+                                               FontSize="11" Classes="secondary"
+                                               TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </Grid>
+            </Border>
+
+            <Border Grid.Column="1" Grid.RowSpan="2"
+                    Background="{DynamicResource HairlineBrush}" />
+
+            <Grid Grid.Column="2" Grid.Row="0"
+                  ColumnDefinitions="*,Auto"
+                  Margin="28,6,8,22">
+                <StackPanel Spacing="3">
+                    <TextBlock Text="Your vault" FontSize="22"
+                               FontWeight="SemiBold" />
+                    <TextBlock Text="Manage your saved credentials"
+                               Classes="secondary" FontSize="12" />
+                </StackPanel>
+                <Button Grid.Column="1" Classes="ghost"
+                        Content="Lock Vault"
+                        Command="{Binding LockVaultCommand}"
+                        VerticalAlignment="Center" />
+            </Grid>
+
+            <Grid Grid.Column="2" Grid.Row="1" Margin="28,0,8,8">
+                <Border Classes="surface-card" Padding="28"
+                        IsVisible="{Binding SelectedEntry, Converter={x:Static ObjectConverters.IsNotNull}}">
+                    <Grid RowDefinitions="Auto,Auto,Auto,Auto,*">
+                        <Grid ColumnDefinitions="*,Auto,Auto" Margin="0,0,0,26">
+                            <StackPanel Spacing="5">
+                                <TextBlock Text="{Binding SelectedEntry.Title}"
+                                           FontSize="24" FontWeight="SemiBold" />
+                                <TextBlock Text="LOGIN DETAILS" FontSize="10"
+                                           Classes="secondary" CharacterSpacing="1.3" />
+                            </StackPanel>
+                            <Button Grid.Column="1" Content="Edit"
+                                    Command="{Binding EditSelectedEntryCommand}"
+                                    Margin="0,0,8,0" />
+                            <Button Grid.Column="2" Classes="danger"
+                                    Content="Delete"
+                                    Command="{Binding DeleteSelectedEntryCommand}" />
+                        </Grid>
+
+                        <StackPanel Grid.Row="1" Spacing="8" Margin="0,0,0,20">
+                            <TextBlock Text="USERNAME" FontSize="10"
+                                       Classes="secondary" FontWeight="SemiBold"
+                                       CharacterSpacing="1.1" />
+                            <TextBlock Text="{Binding SelectedEntry.Username}"
+                                       FontSize="14" />
+                        </StackPanel>
+
+                        <StackPanel Grid.Row="2" Spacing="8" Margin="0,0,0,20">
+                            <TextBlock Text="PASSWORD" FontSize="10"
+                                       Classes="secondary" FontWeight="SemiBold"
+                                       CharacterSpacing="1.1" />
+                            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+                                <TextBox Text="{Binding RevealedSecret}"
+                                         IsReadOnly="True"
+                                         IsVisible="{Binding IsSecretVisible}"
+                                         FontFamily="Cascadia Mono, JetBrains Mono, Consolas"
+                                         FontSize="13" />
+                                <Border Grid.Column="0" IsVisible="{Binding !IsSecretVisible}"
+                                        Background="{DynamicResource FieldSurfaceBrush}"
+                                        BorderBrush="{DynamicResource HairlineBrush}"
+                                        BorderThickness="1" CornerRadius="9"
+                                        Padding="12,9" MinHeight="40">
+                                    <TextBlock Text="••••••••••••••••"
+                                               Classes="secondary"
+                                               VerticalAlignment="Center"
+                                               CharacterSpacing="2" />
+                                </Border>
+                                <Button Grid.Column="1" Content="{Binding IsSecretVisible, Converter={x:Static BoolConverters.Not}, StringFormat='Reveal'}"
+                                        Command="{Binding ToggleRevealCommand}" />
+                                <Button Grid.Column="2" Content="Copy · 20s"
+                                        Command="{Binding CopySelectedSecretCommand}" />
+                            </Grid>
+                        </StackPanel>
+
+                        <StackPanel Grid.Row="3" Spacing="8">
+                            <TextBlock Text="PASSWORD TOOLS" FontSize="10"
+                                       Classes="secondary" FontWeight="SemiBold"
+                                       CharacterSpacing="1.1" />
+                            <Button Content="Generate sample password"
+                                    Command="{Binding GenerateSamplePasswordCommand}"
+                                    HorizontalAlignment="Left" />
+                        </StackPanel>
+
+                        <TextBlock Grid.Row="4"
+                                   Text="Secrets are revealed only when requested."
+                                   Classes="secondary" FontSize="11"
+                                   VerticalAlignment="Bottom" />
+                    </Grid>
+                </Border>
+
+                <StackPanel IsVisible="{Binding SelectedEntry, Converter={x:Static ObjectConverters.IsNull}}"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center"
+                            Spacing="10">
+                    <TextBlock Text="◈" FontSize="34"
+                               Foreground="{DynamicResource SecondaryTextBrush}"
+                               HorizontalAlignment="Center" />
+                    <TextBlock Text="Select a password"
+                               FontSize="17" FontWeight="SemiBold"
+                               HorizontalAlignment="Center" />
+                    <TextBlock Text="Choose an item from the sidebar to view its details."
+                               Classes="secondary" FontSize="12"
+                               HorizontalAlignment="Center" />
+                    <Button Classes="accent" Content="Add Password"
+                            Command="{Binding AddEntryCommand}"
+                            HorizontalAlignment="Center" />
+                </StackPanel>
+            </Grid>
+        </Grid>
     </Grid>
 </Window>

@@ -40,6 +40,13 @@
                 <DockPanel LastChildFill="True">
                     <TextBox DockPanel.Dock="Top" Watermark="Search entries..."
                              Text="{Binding SearchQuery, Mode=TwoWay}" Margin="0,0,0,10" />
+                    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="6" Margin="0,0,0,10">
+                        <Button Content="Add" Command="{Binding AddEntryCommand}" />
+                        <Button Content="Edit" Command="{Binding EditSelectedEntryCommand}"
+                                IsEnabled="{Binding SelectedEntry, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                        <Button Content="Delete" Command="{Binding DeleteSelectedEntryCommand}"
+                                IsEnabled="{Binding SelectedEntry, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                    </StackPanel>
                     <ListBox ItemsSource="{Binding Entries}" SelectedItem="{Binding SelectedEntry}">
                         <ListBox.ItemTemplate>
                             <DataTemplate>

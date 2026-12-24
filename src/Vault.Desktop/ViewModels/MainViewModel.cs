@@ -6,6 +6,7 @@ using Vault.Core.Crypto;
 using Vault.Core.Data;
 using Vault.Core.Models;
 using Vault.Core.Security;
+using Vault.Desktop.Models;
 using Vault.Desktop.Services;
 
 namespace Vault.Desktop.ViewModels;
@@ -16,7 +17,9 @@ public partial class MainWindowViewModel : ViewModelBase
     private readonly VaultUnlockService _unlockService;
     private readonly PasswordGenerator _passwordGenerator = new();
     private readonly ClipboardGuard _clipboardGuard;
+    private readonly IVaultDialogService _dialogService;
     private readonly DispatcherTimer _idleTimer;
+    private readonly List<EntrySummary> _allEntries = [];
 
     private VaultSession? _session;
 
@@ -31,9 +34,10 @@ public partial class MainWindowViewModel : ViewModelBase
 
     public ObservableCollection<EntrySummary> Entries { get; } = [];
 
-    public MainWindowViewModel(ClipboardGuard clipboardGuard)
+    public MainWindowViewModel(ClipboardGuard clipboardGuard, IVaultDialogService dialogService)
     {
         _clipboardGuard = clipboardGuard;
+        _dialogService = dialogService;
 
         string appDir = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
@@ -48,6 +52,14 @@ public partial class MainWindowViewModel : ViewModelBase
         _idleTimer.Tick += async (_, _) => await LockVaultAsync();
 
         _ = InitializeAsync();
+    }
+
+    partial void OnSearchQueryChanged(string value) => ApplySearchFilter();
+
+    partial void OnSelectedEntryChanged(EntrySummary? value)
+    {
+        IsSecretVisible = false;
+        RevealedSecret = string.Empty;
     }
 
     private async Task InitializeAsync()
@@ -95,6 +107,7 @@ public partial class MainWindowViewModel : ViewModelBase
         IsSecretVisible = false;
         RevealedSecret = string.Empty;
         SelectedEntry = null;
+        _allEntries.Clear();
         Entries.Clear();
 
         _session?.Dispose();
@@ -138,6 +151,77 @@ public partial class MainWindowViewModel : ViewModelBase
     }
 
     [RelayCommand]
+    private async Task AddEntryAsync()
+    {
+        if (_session is null) return;
+
+        var input = await _dialogService.ShowEntryEditorAsync();
+        if (input is null) return;
+
+        var id = Guid.NewGuid();
+        var record = new VaultEntryRecord(
+            Id: id,
+            Title: input.Title,
+            Username: input.Username,
+            Url: input.Url,
+            Secret: _session.EncryptSecret(input.Secret, id),
+            UpdatedUtc: DateTimeOffset.UtcNow);
+
+        await _repository.InsertAsync(record);
+        await RefreshEntriesAsync();
+        SelectedEntry = _allEntries.FirstOrDefault(e => e.Id == id);
+        StatusMessage = $"Added '{input.Title}'";
+    }
+
+    [RelayCommand]
+    private async Task EditSelectedEntryAsync()
+    {
+        if (_session is null || SelectedEntry is null) return;
+
+        var existing = await _repository.GetByIdAsync(SelectedEntry.Id);
+        if (existing is null) return;
+
+        string currentSecret = _session.DecryptSecret(existing.Secret, existing.Id);
+        var edited = await _dialogService.ShowEntryEditorAsync(
+            new EntryEditorResult(existing.Title, existing.Username ?? string.Empty, existing.Url, currentSecret));
+        currentSecret = string.Empty;
+
+        if (edited is null) return;
+
+        var updated = new VaultEntryRecord(
+            Id: existing.Id,
+            Title: edited.Title,
+            Username: edited.Username,
+            Url: edited.Url,
+            Secret: _session.EncryptSecret(edited.Secret, existing.Id),
+            UpdatedUtc: DateTimeOffset.UtcNow);
+
+        await _repository.UpdateAsync(updated);
+        await RefreshEntriesAsync();
+        SelectedEntry = _allEntries.FirstOrDefault(e => e.Id == existing.Id);
+        RevealedSecret = string.Empty;
+        IsSecretVisible = false;
+        StatusMessage = $"Updated '{edited.Title}'";
+    }
+
+    [RelayCommand]
+    private async Task DeleteSelectedEntryAsync()
+    {
+        if (_session is null || SelectedEntry is null) return;
+
+        var target = SelectedEntry;
+        bool confirmed = await _dialogService.ConfirmDeleteAsync(target.Title);
+        if (!confirmed) return;
+
+        await _repository.DeleteAsync(target.Id);
+        SelectedEntry = null;
+        RevealedSecret = string.Empty;
+        IsSecretVisible = false;
+        await RefreshEntriesAsync();
+        StatusMessage = $"Deleted '{target.Title}'";
+    }
+
+    [RelayCommand]
     private void GenerateSamplePassword()
     {
         RevealedSecret = _passwordGenerator.Generate(new PasswordPolicy(Length: 24));
@@ -147,13 +231,20 @@ public partial class MainWindowViewModel : ViewModelBase
 
     private async Task RefreshEntriesAsync()
     {
+        _allEntries.Clear();
+        _allEntries.AddRange(await _repository.GetAllSummariesAsync());
+        ApplySearchFilter();
+    }
+
+    private void ApplySearchFilter()
+    {
         Entries.Clear();
-        var items = await _repository.GetAllSummariesAsync();
-        foreach (var item in items)
+        foreach (var item in _allEntries)
         {
             if (string.IsNullOrWhiteSpace(SearchQuery) ||
                 item.Title.Contains(SearchQuery, StringComparison.OrdinalIgnoreCase) ||
-                item.Username?.Contains(SearchQuery, StringComparison.OrdinalIgnoreCase) == true)
+                item.Username?.Contains(SearchQuery, StringComparison.OrdinalIgnoreCase) == true ||
+                item.Url?.Contains(SearchQuery, StringComparison.OrdinalIgnoreCase) == true)
             {
                 Entries.Add(item);
             }

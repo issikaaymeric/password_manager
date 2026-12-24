@@ -20,7 +20,8 @@ public partial class App : Application
         {
             var mainWindow = new MainWindow();
             var clipboardGuard = new ClipboardGuard(() => mainWindow.Clipboard);
-            mainWindow.DataContext = new MainWindowViewModel(clipboardGuard);
+            var dialogService = new VaultDialogService(() => mainWindow);
+            mainWindow.DataContext = new MainWindowViewModel(clipboardGuard, dialogService);
             desktop.MainWindow = mainWindow;
         }
 

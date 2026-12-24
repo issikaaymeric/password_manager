@@ -24,13 +24,14 @@
                 <TextBox Watermark="Master password"
                          PasswordChar="•"
                          Text="{Binding MasterPassword, Mode=TwoWay}" />
-                <Button Content="{Binding VaultExists, Converter={x:Static ObjectConverters.IsNotNull}}"
+                <Button Content="Create Vault"
                         Command="{Binding CreateOrUnlockCommand}"
-                        HorizontalAlignment="Stretch" HorizontalContentAlignment="Center">
-                    <Button.Content>
-                        <TextBlock Text="Unlock Vault" IsVisible="{Binding VaultExists}" />
-                    </Button.Content>
-                </Button>
+                        IsVisible="{Binding !VaultExists}"
+                        HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
+                <Button Content="Unlock Vault"
+                        Command="{Binding CreateOrUnlockCommand}"
+                        IsVisible="{Binding VaultExists}"
+                        HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
             </StackPanel>
         </Border>
 

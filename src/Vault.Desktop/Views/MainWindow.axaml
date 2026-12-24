@@ -23,7 +23,7 @@
                         <Border Width="84" Height="84" CornerRadius="18"
                                 Background="#121212" ClipToBounds="True"
                                 HorizontalAlignment="Center">
-                            <Image Source="avares://Vault.Desktop/Assets/dragonvault-logo.png"
+                            <Image Source="avares://dragonvault/Assets/dragonvault-logo.png"
                                    Width="84" Height="84" Stretch="Uniform" />
                         </Border>
                         <TextBlock Text="DragonVault" FontSize="25" FontWeight="SemiBold"
@@ -78,7 +78,7 @@
                         <Border Width="42" Height="42" CornerRadius="9"
                                 Background="#121212" ClipToBounds="True"
                                 VerticalAlignment="Center" Margin="0,0,10,0">
-                            <Image Source="avares://Vault.Desktop/Assets/dragonvault-logo.png"
+                            <Image Source="avares://dragonvault/Assets/dragonvault-logo.png"
                                    Width="42" Height="42" Stretch="Uniform" />
                         </Border>
                         <StackPanel Grid.Column="1" Spacing="2">

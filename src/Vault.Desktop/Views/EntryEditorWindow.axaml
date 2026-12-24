@@ -18,30 +18,28 @@
         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
             <StackPanel Spacing="8">
                 <TextBlock Text="NAME" FontSize="10" FontWeight="SemiBold"
-                           Classes="secondary" CharacterSpacing="1.1" />
-                <TextBox x:Name="TitleBox" Watermark="e.g. GitHub"
+                           Classes="secondary" />
+                <TextBox x:Name="TitleBox" PlaceholderText="e.g. GitHub"
                          Margin="0,0,0,12" />
 
                 <TextBlock Text="USERNAME OR EMAIL" FontSize="10"
-                           FontWeight="SemiBold" Classes="secondary"
-                           CharacterSpacing="1.1" />
-                <TextBox x:Name="UsernameBox" Watermark="name@example.com"
+                           FontWeight="SemiBold" Classes="secondary" />
+                <TextBox x:Name="UsernameBox" PlaceholderText="name@example.com"
                          Margin="0,0,0,12" />
 
                 <TextBlock Text="WEBSITE" FontSize="10" FontWeight="SemiBold"
-                           Classes="secondary" CharacterSpacing="1.1" />
-                <TextBox x:Name="UrlBox" Watermark="https://example.com"
+                           Classes="secondary" />
+                <TextBox x:Name="UrlBox" PlaceholderText="https://example.com"
                          Margin="0,0,0,12" />
 
                 <TextBlock Text="PASSWORD OR SECRET" FontSize="10"
-                           FontWeight="SemiBold" Classes="secondary"
-                           CharacterSpacing="1.1" />
+                           FontWeight="SemiBold" Classes="secondary" />
                 <DockPanel LastChildFill="True">
                     <Button x:Name="GenerateButton" Content="Generate"
                             Classes="ghost" DockPanel.Dock="Right"
                             Margin="8,0,0,0" />
                     <TextBox x:Name="SecretBox" PasswordChar="•"
-                             Watermark="Enter password" />
+                             PlaceholderText="Enter password" />
                 </DockPanel>
                 <TextBlock Text="The password is stored in your local vault."
                            Classes="secondary" FontSize="11"

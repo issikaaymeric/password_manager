@@ -60,4 +60,13 @@ public sealed class VaultSession : IDisposable
         CryptographicOperations.ZeroMemory(_vaultKey);
         _disposed = true;
     }
+
+    internal byte[] CloneKeyCopy()
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        Touch();
+        var copy = new byte[_vaultKey.Length];
+        Buffer.BlockCopy(_vaultKey, 0, copy, 0, _vaultKey.Length);
+        return copy;
+    }
 }

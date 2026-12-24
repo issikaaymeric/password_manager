@@ -20,13 +20,11 @@
                     VerticalAlignment="Center">
                 <StackPanel Spacing="18">
                     <StackPanel Spacing="8" HorizontalAlignment="Center">
-                        <Border Width="58" Height="58" CornerRadius="18"
-                                Background="#160A84FF"
+                        <Border Width="84" Height="84" CornerRadius="18"
+                                Background="#121212" ClipToBounds="True"
                                 HorizontalAlignment="Center">
-                            <TextBlock Text="D" FontSize="30" FontWeight="Bold"
-                                       Foreground="{DynamicResource AccentBrush}"
-                                       HorizontalAlignment="Center"
-                                       VerticalAlignment="Center" />
+                            <Image Source="avares://Vault.Desktop/Assets/dragonvault-logo.png"
+                                   Width="84" Height="84" Stretch="Uniform" />
                         </Border>
                         <TextBlock Text="DragonVault" FontSize="25" FontWeight="SemiBold"
                                    HorizontalAlignment="Center" />
@@ -76,14 +74,20 @@
                     CornerRadius="14"
                     Padding="16">
                 <Grid RowDefinitions="Auto,Auto,Auto,*">
-                    <Grid ColumnDefinitions="*,Auto" Margin="2,2,2,18">
-                        <StackPanel Spacing="2">
+                    <Grid ColumnDefinitions="Auto,*,Auto" Margin="2,2,2,18">
+                        <Border Width="42" Height="42" CornerRadius="9"
+                                Background="#121212" ClipToBounds="True"
+                                VerticalAlignment="Center" Margin="0,0,10,0">
+                            <Image Source="avares://Vault.Desktop/Assets/dragonvault-logo.png"
+                                   Width="42" Height="42" Stretch="Uniform" />
+                        </Border>
+                        <StackPanel Grid.Column="1" Spacing="2">
                             <TextBlock Text="DragonVault" FontSize="21"
                                        FontWeight="SemiBold" />
                             <TextBlock Text="PASSWORDS" FontSize="10"
                                        Classes="secondary" />
                         </StackPanel>
-                        <Button Grid.Column="1" Classes="ghost"
+                        <Button Grid.Column="2" Classes="ghost"
                                 Content="＋" FontSize="22" Padding="8,2"
                                 Command="{Binding AddEntryCommand}"
                                 ToolTip.Tip="Add a password" />

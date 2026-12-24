@@ -1,24 +1,36 @@
 # DragonVault
 
-DragonVault is a local password manager built with .NET 10, SQLite, and an Avalonia desktop UI.
+DragonVault is a local password manager built with .NET 10, SQLite, and Avalonia.
+
+## Windows download
+
+Download and run the self-contained Windows x64 build:
+
+[`artifacts/dragonvault-win-x64/dragonvault.exe`](artifacts/dragonvault-win-x64/dragonvault.exe)
+
+It includes the .NET runtime and app icon; no separate .NET installation is needed.
 
 ## Features
 
-- Stores encrypted password entries in a local SQLite database.
-- Uses a master password to unlock the vault.
-- Add, edit, delete, and search entries; generate random passwords.
-- Clears copied secrets after a timeout and locks the vault when the window is minimized or deactivated.
+- Protects saved credentials with AES-GCM encryption; unlocks the vault using a master password and PBKDF2 key derivation.
+- Create, edit, delete, search, reveal, and copy password entries; generate random passwords.
+- Export and import encrypted vault backups.
+- Clears copied secrets after a timeout and locks the vault when its window is minimized or deactivated.
 
-The database is created under the current user's local application data directory in `DragonVault/vault.db`.
+Vault data is stored locally at `%LOCALAPPDATA%\DragonVault\vault.db`. DragonVault does not sync data.
 
-## Requirements
+## Development
 
-- .NET 10 SDK
-
-## Build and run
+Requires the .NET 10 SDK.
 
 ```sh
-dotnet build
-dotnet test
+dotnet build -p:EnableSourceLink=false
+dotnet test -p:EnableSourceLink=false
 dotnet run --project src/Vault.Desktop
+```
+
+To publish a self-contained Windows x64 executable:
+
+```sh
+dotnet publish src/Vault.Desktop/Vault.Desktop.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -p:EnableSourceLink=false -o artifacts/dragonvault-win-x64
 ```

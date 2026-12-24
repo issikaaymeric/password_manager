@@ -181,7 +181,11 @@
                                                VerticalAlignment="Center"
                                                CharacterSpacing="2" />
                                 </Border>
-                                <Button Grid.Column="1" Content="{Binding IsSecretVisible, Converter={x:Static BoolConverters.Not}, StringFormat='Reveal'}"
+                                <Button Grid.Column="1" Content="Reveal"
+                                        IsVisible="{Binding !IsSecretVisible}"
+                                        Command="{Binding ToggleRevealCommand}" />
+                                <Button Grid.Column="1" Content="Hide"
+                                        IsVisible="{Binding IsSecretVisible}"
                                         Command="{Binding ToggleRevealCommand}" />
                                 <Button Grid.Column="2" Content="Copy · 20s"
                                         Command="{Binding CopySelectedSecretCommand}" />

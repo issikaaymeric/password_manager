@@ -21,7 +21,9 @@ public partial class App : Application
             var mainWindow = new MainWindow();
             var clipboardGuard = new ClipboardGuard(() => mainWindow.Clipboard);
             var dialogService = new VaultDialogService(() => mainWindow);
-            mainWindow.DataContext = new MainWindowViewModel(clipboardGuard, dialogService);
+            var viewModel = new MainWindowViewModel(clipboardGuard, dialogService);
+            dialogService.DialogDeactivated += async (_, _) => await viewModel.LockForWindowEventAsync();
+            mainWindow.DataContext = viewModel;
             desktop.MainWindow = mainWindow;
         }
 

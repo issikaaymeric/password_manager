@@ -20,6 +20,7 @@ public partial class MainWindowViewModel : ViewModelBase
     private readonly IVaultDialogService _dialogService;
     private readonly DispatcherTimer _idleTimer;
     private readonly List<EntrySummary> _allEntries = [];
+    private int _isLocking;
 
     private VaultSession? _session;
 
@@ -62,6 +63,10 @@ public partial class MainWindowViewModel : ViewModelBase
         RevealedSecret = string.Empty;
     }
 
+    public bool IsDialogOpen => _dialogService.IsDialogOpen;
+
+    public Task LockForWindowEventAsync() => LockVaultAsync();
+
     private async Task InitializeAsync()
     {
         await _repository.InitializeAsync();
@@ -103,19 +108,29 @@ public partial class MainWindowViewModel : ViewModelBase
     [RelayCommand]
     private async Task LockVaultAsync()
     {
-        _idleTimer.Stop();
-        IsSecretVisible = false;
-        RevealedSecret = string.Empty;
-        SelectedEntry = null;
-        _allEntries.Clear();
-        Entries.Clear();
+        if (Interlocked.Exchange(ref _isLocking, 1) != 0)
+            return;
 
-        _session?.Dispose();
-        _session = null;
-        IsUnlocked = false;
+        try
+        {
+            _idleTimer.Stop();
+            IsSecretVisible = false;
+            RevealedSecret = string.Empty;
+            SelectedEntry = null;
+            _allEntries.Clear();
+            Entries.Clear();
 
-        await _clipboardGuard.ClearIfMatchesAsync();
-        StatusMessage = "Vault locked";
+            _session?.Dispose();
+            _session = null;
+            IsUnlocked = false;
+
+            await _clipboardGuard.ClearIfMatchesAsync();
+            StatusMessage = "Vault locked";
+        }
+        finally
+        {
+            Volatile.Write(ref _isLocking, 0);
+        }
     }
 
     [RelayCommand]
@@ -153,10 +168,11 @@ public partial class MainWindowViewModel : ViewModelBase
     [RelayCommand]
     private async Task AddEntryAsync()
     {
-        if (_session is null) return;
+        var session = _session;
+        if (session is null) return;
 
         var input = await _dialogService.ShowEntryEditorAsync();
-        if (input is null) return;
+        if (input is null || !ReferenceEquals(_session, session)) return;
 
         var id = Guid.NewGuid();
         var record = new VaultEntryRecord(
@@ -164,7 +180,7 @@ public partial class MainWindowViewModel : ViewModelBase
             Title: input.Title,
             Username: input.Username,
             Url: input.Url,
-            Secret: _session.EncryptSecret(input.Secret, id),
+            Secret: session.EncryptSecret(input.Secret, id),
             UpdatedUtc: DateTimeOffset.UtcNow);
 
         await _repository.InsertAsync(record);
@@ -176,24 +192,25 @@ public partial class MainWindowViewModel : ViewModelBase
     [RelayCommand]
     private async Task EditSelectedEntryAsync()
     {
-        if (_session is null || SelectedEntry is null) return;
+        var session = _session;
+        if (session is null || SelectedEntry is null) return;
 
         var existing = await _repository.GetByIdAsync(SelectedEntry.Id);
         if (existing is null) return;
 
-        string currentSecret = _session.DecryptSecret(existing.Secret, existing.Id);
+        string currentSecret = session.DecryptSecret(existing.Secret, existing.Id);
         var edited = await _dialogService.ShowEntryEditorAsync(
             new EntryEditorResult(existing.Title, existing.Username ?? string.Empty, existing.Url, currentSecret));
         currentSecret = string.Empty;
 
-        if (edited is null) return;
+        if (edited is null || !ReferenceEquals(_session, session)) return;
 
         var updated = new VaultEntryRecord(
             Id: existing.Id,
             Title: edited.Title,
             Username: edited.Username,
             Url: edited.Url,
-            Secret: _session.EncryptSecret(edited.Secret, existing.Id),
+            Secret: session.EncryptSecret(edited.Secret, existing.Id),
             UpdatedUtc: DateTimeOffset.UtcNow);
 
         await _repository.UpdateAsync(updated);
@@ -207,11 +224,12 @@ public partial class MainWindowViewModel : ViewModelBase
     [RelayCommand]
     private async Task DeleteSelectedEntryAsync()
     {
-        if (_session is null || SelectedEntry is null) return;
+        var session = _session;
+        if (session is null || SelectedEntry is null) return;
 
         var target = SelectedEntry;
         bool confirmed = await _dialogService.ConfirmDeleteAsync(target.Title);
-        if (!confirmed) return;
+        if (!confirmed || !ReferenceEquals(_session, session)) return;
 
         await _repository.DeleteAsync(target.Id);
         SelectedEntry = null;

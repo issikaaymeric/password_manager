@@ -3,13 +3,138 @@
              x:Class="Vault.Desktop.App"
              xmlns:local="using:Vault.Desktop"
              RequestedThemeVariant="Default">
-             <!-- "Default" ThemeVariant follows system theme variant. "Dark" or "Light" are other available options. -->
 
     <Application.DataTemplates>
         <local:ViewLocator />
     </Application.DataTemplates>
 
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.ThemeDictionaries>
+                <ResourceDictionary x:Key="Light">
+                    <SolidColorBrush x:Key="WindowSurfaceBrush" Color="#FFF7F8FA" />
+                    <SolidColorBrush x:Key="SidebarSurfaceBrush" Color="#FFF1F3F6" />
+                    <SolidColorBrush x:Key="CardSurfaceBrush" Color="#FFFFFFFF" />
+                    <SolidColorBrush x:Key="ElevatedSurfaceBrush" Color="#FFFFFFFF" />
+                    <SolidColorBrush x:Key="PrimaryTextBrush" Color="#FF20242B" />
+                    <SolidColorBrush x:Key="SecondaryTextBrush" Color="#FF737B87" />
+                    <SolidColorBrush x:Key="HairlineBrush" Color="#1F20242B" />
+                    <SolidColorBrush x:Key="FieldSurfaceBrush" Color="#FFF8F9FB" />
+                    <SolidColorBrush x:Key="AccentBrush" Color="#FF0A84FF" />
+                    <SolidColorBrush x:Key="AccentHoverBrush" Color="#FF0077ED" />
+                    <SolidColorBrush x:Key="DangerBrush" Color="#FFD64545" />
+                    <SolidColorBrush x:Key="SelectedRowBrush" Color="#160A84FF" />
+                </ResourceDictionary>
+                <ResourceDictionary x:Key="Dark">
+                    <SolidColorBrush x:Key="WindowSurfaceBrush" Color="#FF17191D" />
+                    <SolidColorBrush x:Key="SidebarSurfaceBrush" Color="#FF1D2025" />
+                    <SolidColorBrush x:Key="CardSurfaceBrush" Color="#FF24282E" />
+                    <SolidColorBrush x:Key="ElevatedSurfaceBrush" Color="#FF2B3037" />
+                    <SolidColorBrush x:Key="PrimaryTextBrush" Color="#FFF2F4F7" />
+                    <SolidColorBrush x:Key="SecondaryTextBrush" Color="#FFA0A8B3" />
+                    <SolidColorBrush x:Key="HairlineBrush" Color="#28FFFFFF" />
+                    <SolidColorBrush x:Key="FieldSurfaceBrush" Color="#FF1C2025" />
+                    <SolidColorBrush x:Key="AccentBrush" Color="#FF0A84FF" />
+                    <SolidColorBrush x:Key="AccentHoverBrush" Color="#FF3298FF" />
+                    <SolidColorBrush x:Key="DangerBrush" Color="#FFFF6961" />
+                    <SolidColorBrush x:Key="SelectedRowBrush" Color="#330A84FF" />
+                </ResourceDictionary>
+            </ResourceDictionary.ThemeDictionaries>
+        </ResourceDictionary>
+    </Application.Resources>
+
     <Application.Styles>
         <Fluent2Theme />
+
+        <Style Selector="Window">
+            <Setter Property="Background" Value="{DynamicResource WindowSurfaceBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
+            <Setter Property="FontFamily" Value="Inter, SF Pro Text, Segoe UI" />
+        </Style>
+
+        <Style Selector="TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
+        </Style>
+
+        <Style Selector="TextBlock.secondary">
+            <Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}" />
+        </Style>
+
+        <Style Selector="TextBox">
+            <Setter Property="Background" Value="{DynamicResource FieldSurfaceBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource HairlineBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="9" />
+            <Setter Property="Padding" Value="12,9" />
+            <Setter Property="MinHeight" Value="40" />
+        </Style>
+
+        <Style Selector="TextBox:focus">
+            <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+        </Style>
+
+        <Style Selector="Button">
+            <Setter Property="Background" Value="{DynamicResource ElevatedSurfaceBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource HairlineBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="9" />
+            <Setter Property="Padding" Value="14,8" />
+            <Setter Property="MinHeight" Value="36" />
+            <Setter Property="FontWeight" Value="Medium" />
+        </Style>
+
+        <Style Selector="Button:pointerover">
+            <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+        </Style>
+
+        <Style Selector="Button.accent">
+            <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+            <Setter Property="Foreground" Value="#FFFFFFFF" />
+            <Setter Property="BorderThickness" Value="0" />
+        </Style>
+
+        <Style Selector="Button.accent:pointerover">
+            <Setter Property="Background" Value="{DynamicResource AccentHoverBrush}" />
+        </Style>
+
+        <Style Selector="Button.ghost">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+        </Style>
+
+        <Style Selector="Button.danger">
+            <Setter Property="Foreground" Value="{DynamicResource DangerBrush}" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="{DynamicResource HairlineBrush}" />
+        </Style>
+
+        <Style Selector="Border.surface-card">
+            <Setter Property="Background" Value="{DynamicResource CardSurfaceBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource HairlineBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="14" />
+        </Style>
+
+        <Style Selector="ListBox">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+        </Style>
+
+        <Style Selector="ListBoxItem">
+            <Setter Property="Padding" Value="10,9" />
+            <Setter Property="Margin" Value="0,2" />
+            <Setter Property="CornerRadius" Value="9" />
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+
+        <Style Selector="ListBoxItem:pointerover">
+            <Setter Property="Background" Value="{DynamicResource SelectedRowBrush}" />
+        </Style>
+
+        <Style Selector="ListBoxItem:selected">
+            <Setter Property="Background" Value="{DynamicResource SelectedRowBrush}" />
+        </Style>
     </Application.Styles>
 </Application>

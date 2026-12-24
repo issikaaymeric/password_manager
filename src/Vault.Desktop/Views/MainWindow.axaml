@@ -4,6 +4,8 @@
         x:Class="Vault.Desktop.Views.MainWindow"
         x:DataType="vm:MainWindowViewModel"
         Title="DragonVault"
+        SystemDecorations="Full"
+        ExtendClientAreaToDecorationsHint="False"
         Width="1120" Height="740"
         MinWidth="860" MinHeight="600"
         WindowStartupLocation="CenterScreen">

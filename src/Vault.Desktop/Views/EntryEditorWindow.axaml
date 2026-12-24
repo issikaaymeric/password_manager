@@ -2,30 +2,60 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         x:Class="Vault.Desktop.Views.EntryEditorWindow"
         Title="Vault Entry"
-        Width="440" Height="360"
+        Width="500" Height="570"
+        MinWidth="460" MinHeight="520"
         WindowStartupLocation="CenterOwner"
         CanResize="False">
-    <Grid RowDefinitions="*,Auto" Margin="20">
-        <StackPanel Grid.Row="0" Spacing="10">
-            <TextBlock Text="Title" FontWeight="SemiBold" />
-            <TextBox x:Name="TitleBox" Watermark="e.g. GitHub" />
 
-            <TextBlock Text="Username / Email" FontWeight="SemiBold" />
-            <TextBox x:Name="UsernameBox" Watermark="dev@example.com" />
-
-            <TextBlock Text="URL (optional)" FontWeight="SemiBold" />
-            <TextBox x:Name="UrlBox" Watermark="https://example.com" />
-
-            <TextBlock Text="Secret / Password" FontWeight="SemiBold" />
-            <DockPanel LastChildFill="True">
-                <Button x:Name="GenerateButton" Content="Generate" DockPanel.Dock="Right" Margin="8,0,0,0" />
-                <TextBox x:Name="SecretBox" PasswordChar="•" />
-            </DockPanel>
+    <Grid RowDefinitions="Auto,*,Auto" Margin="28">
+        <StackPanel Grid.Row="0" Spacing="5" Margin="0,0,0,22">
+            <TextBlock Text="Password details" FontSize="22"
+                       FontWeight="SemiBold" />
+            <TextBlock Text="Save the credentials you want to keep secure."
+                       Classes="secondary" FontSize="12" />
         </StackPanel>
 
-        <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8" Margin="0,16,0,0">
-            <Button x:Name="CancelButton" Content="Cancel" IsCancel="True" />
-            <Button x:Name="SaveButton" Content="Save" IsDefault="True" />
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+            <StackPanel Spacing="8">
+                <TextBlock Text="NAME" FontSize="10" FontWeight="SemiBold"
+                           Classes="secondary" CharacterSpacing="1.1" />
+                <TextBox x:Name="TitleBox" Watermark="e.g. GitHub"
+                         Margin="0,0,0,12" />
+
+                <TextBlock Text="USERNAME OR EMAIL" FontSize="10"
+                           FontWeight="SemiBold" Classes="secondary"
+                           CharacterSpacing="1.1" />
+                <TextBox x:Name="UsernameBox" Watermark="name@example.com"
+                         Margin="0,0,0,12" />
+
+                <TextBlock Text="WEBSITE" FontSize="10" FontWeight="SemiBold"
+                           Classes="secondary" CharacterSpacing="1.1" />
+                <TextBox x:Name="UrlBox" Watermark="https://example.com"
+                         Margin="0,0,0,12" />
+
+                <TextBlock Text="PASSWORD OR SECRET" FontSize="10"
+                           FontWeight="SemiBold" Classes="secondary"
+                           CharacterSpacing="1.1" />
+                <DockPanel LastChildFill="True">
+                    <Button x:Name="GenerateButton" Content="Generate"
+                            Classes="ghost" DockPanel.Dock="Right"
+                            Margin="8,0,0,0" />
+                    <TextBox x:Name="SecretBox" PasswordChar="•"
+                             Watermark="Enter password" />
+                </DockPanel>
+                <TextBlock Text="The password is stored in your local vault."
+                           Classes="secondary" FontSize="11"
+                           Margin="0,2,0,0" />
+            </StackPanel>
+        </ScrollViewer>
+
+        <StackPanel Grid.Row="2" Orientation="Horizontal"
+                    HorizontalAlignment="Right" Spacing="8"
+                    Margin="0,24,0,0">
+            <Button x:Name="CancelButton" Content="Cancel"
+                    IsCancel="True" Classes="ghost" />
+            <Button x:Name="SaveButton" Content="Save Password"
+                    IsDefault="True" Classes="accent" />
         </StackPanel>
     </Grid>
 </Window>

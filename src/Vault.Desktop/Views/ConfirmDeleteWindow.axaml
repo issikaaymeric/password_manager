@@ -1,19 +1,36 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         x:Class="Vault.Desktop.Views.ConfirmDeleteWindow"
-        Title="Delete Entry"
-        Width="380" Height="180"
+        Title="Delete Password"
+        Width="440" Height="250"
+        MinWidth="400" MinHeight="230"
         WindowStartupLocation="CenterOwner"
         CanResize="False">
-    <Grid RowDefinitions="*,Auto" Margin="20">
-        <StackPanel Grid.Row="0" Spacing="8" VerticalAlignment="Center">
-            <TextBlock Text="Delete this vault entry?" FontSize="16" FontWeight="SemiBold" />
-            <TextBlock x:Name="MessageText" TextWrapping="Wrap" Opacity="0.85" />
+
+    <Grid RowDefinitions="*,Auto" Margin="28">
+        <StackPanel Grid.Row="0" Spacing="10" VerticalAlignment="Center">
+            <Border Width="42" Height="42" CornerRadius="13"
+                    Background="#18D64545" HorizontalAlignment="Left">
+                <TextBlock Text="!" FontSize="23" FontWeight="SemiBold"
+                           Foreground="{DynamicResource DangerBrush}"
+                           HorizontalAlignment="Center"
+                           VerticalAlignment="Center" />
+            </Border>
+            <TextBlock Text="Delete this password?"
+                       FontSize="20" FontWeight="SemiBold" />
+            <TextBlock x:Name="MessageText" TextWrapping="Wrap"
+                       Classes="secondary" FontSize="12" />
+            <TextBlock Text="This action cannot be undone."
+                       FontSize="11" Classes="secondary" />
         </StackPanel>
 
-        <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
-            <Button x:Name="CancelButton" Content="Cancel" IsCancel="True" />
-            <Button x:Name="DeleteButton" Content="Delete" IsDefault="True" />
+        <StackPanel Grid.Row="1" Orientation="Horizontal"
+                    HorizontalAlignment="Right" Spacing="8"
+                    Margin="0,20,0,0">
+            <Button x:Name="CancelButton" Content="Cancel"
+                    IsCancel="True" Classes="ghost" />
+            <Button x:Name="DeleteButton" Content="Delete Password"
+                    IsDefault="True" Classes="danger" />
         </StackPanel>
     </Grid>
 </Window>

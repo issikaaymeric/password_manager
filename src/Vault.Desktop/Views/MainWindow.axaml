@@ -134,6 +134,9 @@
                                FontWeight="SemiBold" />
                     <TextBlock Text="Manage your saved credentials"
                                Classes="secondary" FontSize="12" />
+                    <TextBlock Text="{Binding StatusMessage}"
+                               Classes="secondary" FontSize="11"
+                               TextWrapping="Wrap" MaxWidth="340" />
                 </StackPanel>
                 <Button Grid.Column="1" Classes="ghost"
                         Content="Import CSV"

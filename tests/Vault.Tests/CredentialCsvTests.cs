@@ -72,6 +72,18 @@ public sealed class CredentialCsvTests
             CredentialCsvService.Parse("username,password\nalice,secret\n"));
     }
 
+    [Fact]
+    public void Parse_AcceptsCommonNameAndLoginHeaders()
+    {
+        var entry = Assert.Single(CredentialCsvService.Parse(
+            "\uFEFFname,url,username,password\r\nMail,https://mail.example.com,alice,secret\r\n"));
+
+        Assert.Equal("Mail", entry.Title);
+        Assert.Equal("alice", entry.Username);
+        Assert.Equal("https://mail.example.com", entry.Url);
+        Assert.Equal("secret", entry.Password);
+    }
+
     private static async Task<SqliteVaultRepository> CreateVaultAsync(
         string dbPath,
         string masterPassword,

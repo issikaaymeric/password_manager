@@ -257,15 +257,22 @@ public partial class MainWindowViewModel : ViewModelBase
         var session = _session;
         if (session is null) return;
 
-        string? path = await _dialogService.PickCsvFileToImportAsync();
-        if (path is null || !ReferenceEquals(_session, session)) return;
-
+        StatusMessage = "Choose a CSV file to import.";
         try
         {
+            string? path = await _dialogService.PickCsvFileToImportAsync();
+            if (path is null)
+            {
+                StatusMessage = "CSV import canceled.";
+                return;
+            }
+            if (!ReferenceEquals(_session, session)) return;
+
             string csv = await File.ReadAllTextAsync(path);
             int imported = await _credentialCsvService.ImportAsync(session, csv);
             if (!ReferenceEquals(_session, session)) return;
 
+            SearchQuery = string.Empty;
             await RefreshEntriesAsync();
             StatusMessage = $"Imported {imported} credential{(imported == 1 ? string.Empty : "s")}.";
         }

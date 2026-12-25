@@ -109,6 +109,17 @@ public sealed class VaultDialogService : IVaultDialogService
         }
     }
 
+    public async Task ShowCsvImportMessageAsync(string title, string message)
+    {
+        var owner = _ownerProvider();
+        if (owner is null)
+            return;
+
+        var dialog = new CsvImportMessageWindow();
+        dialog.SetMessage(title, message);
+        await ShowDialogAsync(dialog, owner);
+    }
+
     private async Task ShowDialogAsync(Window dialog, Window owner)
     {
         bool isClosing = false;

@@ -278,6 +278,7 @@ public partial class MainWindowViewModel : ViewModelBase
                 (report.SkippedRowCount == 0
                     ? string.Empty
                     : $" Skipped {report.SkippedRowCount} row{(report.SkippedRowCount == 1 ? string.Empty : "s")} with an empty title or password.");
+            await _dialogService.ShowCsvImportMessageAsync("CSV import complete", StatusMessage);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or CredentialCsvFormatException or Microsoft.Data.Sqlite.SqliteException or CryptographicException)
         {
@@ -285,6 +286,7 @@ public partial class MainWindowViewModel : ViewModelBase
                 ? " If the CSV is open in another app, close it and retry."
                 : string.Empty;
             StatusMessage = $"CSV import failed: {ex.Message}{fileLockHint}";
+            await _dialogService.ShowCsvImportMessageAsync("CSV import failed", StatusMessage);
         }
     }
 

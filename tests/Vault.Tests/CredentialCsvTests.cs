@@ -37,6 +37,7 @@ public sealed class CredentialCsvTests
             string csv = await csvService.ExportAsync(sourceSession);
             Assert.Contains("\"Mail, \"\"Personal\"\"\"", csv);
             csv += "No password,,,\r\n";
+            csv += "Second account,,,second-secret\r\n";
 
             var destinationRepository = await CreateVaultAsync(destinationDb, "DestinationMaster!1", kdf, cipher, fastKdf);
             using var destinationSession = await new VaultUnlockService(destinationRepository, kdf, cipher)
@@ -45,15 +46,21 @@ public sealed class CredentialCsvTests
             var report = await new CredentialCsvService(destinationRepository)
                 .ImportAsync(destinationSession, csv);
 
-            Assert.Equal(1, report.ImportedCount);
+            Assert.Equal(2, report.ImportedCount);
             Assert.Equal(1, report.SkippedRowCount);
-            var summary = Assert.Single(await destinationRepository.GetAllSummariesAsync());
-            var restored = await destinationRepository.GetByIdAsync(summary.Id);
+            var summaries = await destinationRepository.GetAllSummariesAsync();
+            Assert.Equal(2, summaries.Count);
+            var originalSummary = Assert.Single(summaries, entry => entry.Title == original.Title);
+            var restored = await destinationRepository.GetByIdAsync(originalSummary.Id);
             Assert.NotNull(restored);
             Assert.Equal(original.Title, restored!.Title);
             Assert.Equal(original.Username, restored.Username);
             Assert.Equal(original.Url, restored.Url);
             Assert.Equal("secret,\"quoted\"\nline", destinationSession.DecryptSecret(restored.Secret, restored.Id));
+            var secondSummary = Assert.Single(summaries, entry => entry.Title == "Second account");
+            var secondEntry = await destinationRepository.GetByIdAsync(secondSummary.Id);
+            Assert.NotNull(secondEntry);
+            Assert.Equal("second-secret", destinationSession.DecryptSecret(secondEntry!.Secret, secondEntry.Id));
         }
         finally
         {

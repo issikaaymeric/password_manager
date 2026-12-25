@@ -45,6 +45,12 @@
                                  PasswordChar="•"
                                  Text="{Binding MasterPassword, Mode=TwoWay}" />
                     </StackPanel>
+                    <StackPanel Spacing="7" IsVisible="{Binding IsMfaEnabled}">
+                        <TextBlock Text="Authenticator or recovery code" FontSize="12"
+                                   FontWeight="SemiBold" Classes="secondary" />
+                        <TextBox PlaceholderText="Enter your six-digit code or recovery code"
+                                 Text="{Binding MfaCode, Mode=TwoWay}" />
+                    </StackPanel>
                     <Button Classes="accent"
                             Content="Create Vault"
                             Command="{Binding CreateOrUnlockCommand}"
@@ -126,7 +132,7 @@
                     Background="{DynamicResource HairlineBrush}" />
 
             <Grid Grid.Column="2" Grid.Row="0"
-                  ColumnDefinitions="*,Auto,Auto,Auto"
+                  ColumnDefinitions="*,Auto,Auto,Auto,Auto"
                   ColumnSpacing="8"
                   Margin="28,6,8,22">
                 <StackPanel Spacing="3">
@@ -139,14 +145,18 @@
                                TextWrapping="Wrap" MaxWidth="340" />
                 </StackPanel>
                 <Button Grid.Column="1" Classes="ghost"
+                        Content="Manage MFA"
+                        Command="{Binding ManageMfaCommand}"
+                        VerticalAlignment="Center" />
+                <Button Grid.Column="2" Classes="ghost"
                         Content="Import CSV"
                         Command="{Binding ImportCsvCommand}"
                         VerticalAlignment="Center" />
-                <Button Grid.Column="2" Classes="ghost"
+                <Button Grid.Column="3" Classes="ghost"
                         Content="Export CSV"
                         Command="{Binding ExportCsvCommand}"
                         VerticalAlignment="Center" />
-                <Button Grid.Column="3" Classes="ghost"
+                <Button Grid.Column="4" Classes="ghost"
                         Content="Lock Vault"
                         Command="{Binding LockVaultCommand}"
                         VerticalAlignment="Center" />

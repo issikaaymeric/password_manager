@@ -15,7 +15,9 @@ public sealed record VaultMetadata(
     string KdfAlgorithm,
     byte[] Salt,
     KdfParams KdfParamsJson,
-    EncryptedPayload WrappedVaultKey
+    EncryptedPayload WrappedVaultKey,
+    bool MfaEnabled = false,
+    string[]? RecoveryCodeHashes = null
 );
 
 public sealed record EntrySummary(

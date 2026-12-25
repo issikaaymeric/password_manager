@@ -1,0 +1,49 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="Vault.Desktop.Views.MfaEnrollmentWindow"
+        Title="Set up authenticator MFA"
+        Width="520" Height="560"
+        MinWidth="460" MinHeight="500"
+        WindowStartupLocation="CenterOwner"
+        CanResize="False">
+
+    <Grid RowDefinitions="Auto,*,Auto" Margin="26">
+        <StackPanel Spacing="10">
+            <TextBlock Text="Set up authenticator MFA"
+                       FontSize="20" FontWeight="SemiBold" />
+            <TextBlock Text="Add this key to your authenticator app. Save the recovery codes somewhere safe; each code works once if you cannot access your authenticator."
+                       Classes="secondary" FontSize="12" TextWrapping="Wrap" />
+            <TextBox x:Name="SecretBox" IsReadOnly="True"
+                     FontFamily="Consolas" />
+        </StackPanel>
+
+        <ScrollViewer Grid.Row="1" Margin="0,16,0,0"
+                      HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Spacing="10">
+                <TextBlock Text="Recovery codes (shown only during setup)"
+                           FontWeight="SemiBold" FontSize="12" />
+                <TextBox x:Name="RecoveryCodesBox" IsReadOnly="True"
+                         AcceptsReturn="True" TextWrapping="Wrap"
+                         MinHeight="150" FontFamily="Consolas" />
+                <CheckBox x:Name="SavedCodesCheckBox"
+                          Content="I saved these recovery codes in a safe place" />
+                <TextBlock Text="Enter the current six-digit code from your authenticator to verify setup."
+                           Classes="secondary" FontSize="12" TextWrapping="Wrap" />
+                <TextBox x:Name="VerificationCodeBox"
+                         PlaceholderText="Six-digit authenticator code"
+                         MaxLength="6" />
+                <TextBlock x:Name="ValidationText" Classes="secondary"
+                           FontSize="11" TextWrapping="Wrap" />
+            </StackPanel>
+        </ScrollViewer>
+
+        <StackPanel Grid.Row="2" Orientation="Horizontal"
+                    HorizontalAlignment="Right" Spacing="8"
+                    Margin="0,18,0,0">
+            <Button x:Name="CancelButton" Content="Cancel"
+                    IsCancel="True" Classes="ghost" />
+            <Button x:Name="EnableButton" Content="Enable MFA"
+                    IsDefault="True" Classes="accent" />
+        </StackPanel>
+    </Grid>
+</Window>

@@ -48,7 +48,9 @@ public sealed class SqliteVaultRepository : IVaultMetadataRepository, IEntryRepo
                 kdf_params_json TEXT NOT NULL,
                 wrapped_vault_key BLOB NOT NULL,
                 key_nonce BLOB NOT NULL,
-                key_tag BLOB NOT NULL
+                key_tag BLOB NOT NULL,
+                mfa_enabled INTEGER NOT NULL DEFAULT 0,
+                recovery_code_hashes_json TEXT NOT NULL DEFAULT '[]'
             );
 
             CREATE TABLE IF NOT EXISTS entries (
@@ -65,6 +67,29 @@ public sealed class SqliteVaultRepository : IVaultMetadataRepository, IEntryRepo
             CREATE INDEX IF NOT EXISTS idx_entries_title ON entries(title);
             """;
         await cmd.ExecuteNonQueryAsync(ct);
+        await EnsureMetadataColumnAsync(conn, "mfa_enabled", "INTEGER NOT NULL DEFAULT 0", ct);
+        await EnsureMetadataColumnAsync(conn, "recovery_code_hashes_json", "TEXT NOT NULL DEFAULT '[]'", ct);
+    }
+
+    private static async Task EnsureMetadataColumnAsync(
+        SqliteConnection conn,
+        string columnName,
+        string columnDefinition,
+        CancellationToken ct)
+    {
+        await using var checkCmd = conn.CreateCommand();
+        checkCmd.CommandText = "PRAGMA table_info(vault_meta);";
+        await using var reader = await checkCmd.ExecuteReaderAsync(ct);
+        while (await reader.ReadAsync(ct))
+        {
+            if (reader.GetString(1) == columnName)
+                return;
+        }
+        await reader.DisposeAsync();
+
+        await using var alterCmd = conn.CreateCommand();
+        alterCmd.CommandText = $"ALTER TABLE vault_meta ADD COLUMN {columnName} {columnDefinition};";
+        await alterCmd.ExecuteNonQueryAsync(ct);
     }
 
     public async Task<VaultMetadata?> GetMetadataAsync(CancellationToken ct = default)
@@ -72,7 +97,8 @@ public sealed class SqliteVaultRepository : IVaultMetadataRepository, IEntryRepo
         await using var conn = await OpenConfiguredConnectionAsync(ct);
         await using var cmd = conn.CreateCommand();
         cmd.CommandText = """
-            SELECT kdf_algorithm, kdf_salt, kdf_params_json, wrapped_vault_key, key_nonce, key_tag
+            SELECT kdf_algorithm, kdf_salt, kdf_params_json, wrapped_vault_key, key_nonce, key_tag,
+                   mfa_enabled, recovery_code_hashes_json
             FROM vault_meta
             WHERE id = 1;
             """;
@@ -89,7 +115,9 @@ public sealed class SqliteVaultRepository : IVaultMetadataRepository, IEntryRepo
             WrappedVaultKey: new EncryptedPayload(
                 Ciphertext: (byte[])reader[3],
                 Nonce: (byte[])reader[4],
-                Tag: (byte[])reader[5]));
+                Tag: (byte[])reader[5]),
+            MfaEnabled: reader.GetInt32(6) != 0,
+            RecoveryCodeHashes: JsonSerializer.Deserialize<string[]>(reader.GetString(7)) ?? []);
     }
 
     public async Task UpsertMetadataAsync(VaultMetadata metadata, CancellationToken ct = default)
@@ -101,9 +129,10 @@ public sealed class SqliteVaultRepository : IVaultMetadataRepository, IEntryRepo
         cmd.Transaction = tx;
         cmd.CommandText = """
             INSERT INTO vault_meta (
-                id, kdf_algorithm, kdf_salt, kdf_params_json, wrapped_vault_key, key_nonce, key_tag
+                id, kdf_algorithm, kdf_salt, kdf_params_json, wrapped_vault_key, key_nonce, key_tag,
+                mfa_enabled, recovery_code_hashes_json
             ) VALUES (
-                1, $alg, $salt, $params, $wrapped, $nonce, $tag
+                1, $alg, $salt, $params, $wrapped, $nonce, $tag, $mfa_enabled, $recovery_codes
             )
             ON CONFLICT(id) DO UPDATE SET
                 kdf_algorithm = excluded.kdf_algorithm,
@@ -111,7 +140,9 @@ public sealed class SqliteVaultRepository : IVaultMetadataRepository, IEntryRepo
                 kdf_params_json = excluded.kdf_params_json,
                 wrapped_vault_key = excluded.wrapped_vault_key,
                 key_nonce = excluded.key_nonce,
-                key_tag = excluded.key_tag;
+                key_tag = excluded.key_tag,
+                mfa_enabled = excluded.mfa_enabled,
+                recovery_code_hashes_json = excluded.recovery_code_hashes_json;
             """;
 
         cmd.Parameters.AddWithValue("$alg", metadata.KdfAlgorithm);
@@ -120,6 +151,8 @@ public sealed class SqliteVaultRepository : IVaultMetadataRepository, IEntryRepo
         cmd.Parameters.AddWithValue("$wrapped", metadata.WrappedVaultKey.Ciphertext);
         cmd.Parameters.AddWithValue("$nonce", metadata.WrappedVaultKey.Nonce);
         cmd.Parameters.AddWithValue("$tag", metadata.WrappedVaultKey.Tag);
+        cmd.Parameters.AddWithValue("$mfa_enabled", metadata.MfaEnabled ? 1 : 0);
+        cmd.Parameters.AddWithValue("$recovery_codes", JsonSerializer.Serialize(metadata.RecoveryCodeHashes ?? []));
 
         await cmd.ExecuteNonQueryAsync(ct);
         await tx.CommitAsync(ct);

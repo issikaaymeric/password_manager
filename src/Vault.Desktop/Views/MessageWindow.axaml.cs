@@ -2,9 +2,9 @@ using Avalonia.Controls;
 
 namespace Vault.Desktop.Views;
 
-public partial class CsvImportMessageWindow : Window
+public partial class MessageWindow : Window
 {
-    public CsvImportMessageWindow()
+    public MessageWindow()
     {
         InitializeComponent();
         CloseButton.Click += (_, _) => Close();

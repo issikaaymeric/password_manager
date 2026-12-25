@@ -22,6 +22,12 @@ Vault data is stored locally at `%LOCALAPPDATA%\DragonVault\vault.db`. DragonVau
 
 CSV files contain passwords in plain text. DragonVault asks for confirmation before exporting; protect exported files and delete them when they are no longer needed. Imported CSV rows are added as new entries, so importing the same file more than once can create duplicates. Rows with an empty title or password are skipped and counted in the import result. CSV files must include a `title` (or `name`) column and a `password` column; `username` and `url` are optional.
 
+## Android app
+
+The native Kotlin app is in `android/`. It provides a separate on-device vault with encrypted credential fields, credential management, CSV import/export, and optional authenticator-app TOTP MFA with one-time recovery codes. The vault and MFA enrollment are independent from the Windows app; there is no cloud sync or shared vault.
+
+Android MFA secrets are encrypted with a key held in Android Keystore. Android CSV exports contain plain-text passwords and require confirmation.
+
 ## Development
 
 Requires the .NET 10 SDK.
@@ -31,6 +37,15 @@ dotnet build -p:EnableSourceLink=false
 dotnet test -p:EnableSourceLink=false
 dotnet run --project src/Vault.Desktop
 ```
+
+To build and test the Android app, use JDK 17 or newer and Android SDK 35:
+
+```sh
+cd android
+./gradlew testDebugUnitTest assembleDebug
+```
+
+On Windows, run `.\gradlew.bat testDebugUnitTest assembleDebug`. The debug APK is written to `android/app/build/outputs/apk/debug/app-debug.apk`.
 
 To publish a self-contained Windows x64 executable:
 

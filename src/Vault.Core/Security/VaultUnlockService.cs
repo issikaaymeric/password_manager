@@ -15,15 +15,18 @@ public sealed class VaultUnlockService
     private readonly IVaultMetadataRepository _metadataRepository;
     private readonly IKeyDerivationFunction _kdf;
     private readonly ISecretCipher _cipher;
+    private readonly IMfaSecretStore? _mfaSecretStore;
 
     public VaultUnlockService(
         IVaultMetadataRepository metadataRepository,
         IKeyDerivationFunction kdf,
-        ISecretCipher cipher)
+        ISecretCipher cipher,
+        IMfaSecretStore? mfaSecretStore = null)
     {
         _metadataRepository = metadataRepository;
         _kdf = kdf;
         _cipher = cipher;
+        _mfaSecretStore = mfaSecretStore;
     }
 
     public async Task CreateVaultAsync(
@@ -60,7 +63,13 @@ public sealed class VaultUnlockService
         }
     }
 
-    public async Task<VaultSession> UnlockAsync(string masterPassword, CancellationToken ct = default)
+    public Task<VaultSession> UnlockAsync(string masterPassword, CancellationToken ct = default) =>
+        UnlockWithMfaAsync(masterPassword, null, ct);
+
+    public async Task<VaultSession> UnlockWithMfaAsync(
+        string masterPassword,
+        string? mfaCode,
+        CancellationToken ct = default)
     {
         ArgumentException.ThrowIfNullOrEmpty(masterPassword);
 
@@ -68,19 +77,47 @@ public sealed class VaultUnlockService
             ?? throw new InvalidOperationException("Vault has not been initialized.");
 
         byte[] kek = _kdf.DeriveKey(masterPassword, metadata.Salt, metadata.KdfParamsJson, VaultKeySize);
+        byte[]? vaultKey = null;
+        bool sessionCreated = false;
         try
         {
-            byte[] vaultKey = _cipher.Decrypt(kek, metadata.WrappedVaultKey, VaultKeyAad);
-            return new VaultSession(vaultKey, _cipher);
-        }
-        catch (CryptographicException ex)
-        {
-            throw new InvalidCredentialsException("Master password is incorrect or vault metadata was tampered with.", ex);
+            try
+            {
+                vaultKey = _cipher.Decrypt(kek, metadata.WrappedVaultKey, VaultKeyAad);
+            }
+            catch (CryptographicException ex)
+            {
+                throw new InvalidCredentialsException("Master password is incorrect or vault metadata was tampered with.", ex);
+            }
+
+            if (metadata.MfaEnabled)
+                await VerifyMfaAsync(metadata, mfaCode, ct);
+
+            var session = new VaultSession(vaultKey, _cipher);
+            sessionCreated = true;
+            return session;
         }
         finally
         {
+            if (!sessionCreated && vaultKey is not null)
+                CryptographicOperations.ZeroMemory(vaultKey);
             CryptographicOperations.ZeroMemory(kek);
         }
+    }
+
+    private async Task VerifyMfaAsync(VaultMetadata metadata, string? code, CancellationToken ct)
+    {
+        if (RecoveryCodeService.TryConsume(code ?? string.Empty, metadata.RecoveryCodeHashes ?? [], out var remainingHashes))
+        {
+            await _metadataRepository.UpsertMetadataAsync(metadata with { RecoveryCodeHashes = remainingHashes }, ct);
+            return;
+        }
+
+        string? secret = _mfaSecretStore is null
+            ? null
+            : await _mfaSecretStore.ReadAsync(ct);
+        if (secret is null || !TotpAuthenticator.VerifyCode(secret, code, DateTimeOffset.UtcNow))
+            throw new InvalidCredentialsException("The master password is correct, but the authenticator or recovery code is invalid.");
     }
 
     public async Task RotateMasterPasswordAsync(
@@ -100,11 +137,15 @@ public sealed class VaultUnlockService
         try
         {
             EncryptedPayload rewrappedKey = _cipher.Encrypt(newKek, vaultKeyCopy, VaultKeyAad);
-            var updatedMeta = new VaultMetadata(
-                KdfAlgorithm: _kdf.AlgorithmName,
-                Salt: newSalt,
-                KdfParamsJson: effectiveParams,
-                WrappedVaultKey: rewrappedKey);
+            var currentMetadata = await _metadataRepository.GetMetadataAsync(ct)
+                ?? throw new InvalidOperationException("Vault has not been initialized.");
+            var updatedMeta = currentMetadata with
+            {
+                KdfAlgorithm = _kdf.AlgorithmName,
+                Salt = newSalt,
+                KdfParamsJson = effectiveParams,
+                WrappedVaultKey = rewrappedKey
+            };
 
             await _metadataRepository.UpsertMetadataAsync(updatedMeta, ct);
         }

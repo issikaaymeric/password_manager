@@ -1,5 +1,6 @@
 using Avalonia.Controls;
 using Avalonia.Platform.Storage;
+using Vault.Core.Security;
 using Vault.Desktop.Models;
 using Vault.Desktop.Views;
 
@@ -109,13 +110,37 @@ public sealed class VaultDialogService : IVaultDialogService
         }
     }
 
-    public async Task ShowCsvImportMessageAsync(string title, string message)
+    public async Task<string?> ShowMfaEnrollmentAsync(VaultMfaEnrollment enrollment)
+    {
+        var owner = _ownerProvider();
+        if (owner is null)
+            return null;
+
+        var dialog = new MfaEnrollmentWindow();
+        dialog.SetEnrollment(enrollment);
+        await ShowDialogAsync(dialog, owner);
+        return dialog.VerificationCode;
+    }
+
+    public async Task<string?> ShowMfaVerificationAsync(string title, string message)
+    {
+        var owner = _ownerProvider();
+        if (owner is null)
+            return null;
+
+        var dialog = new MfaVerificationWindow();
+        dialog.SetPrompt(title, message);
+        await ShowDialogAsync(dialog, owner);
+        return dialog.VerificationCode;
+    }
+
+    public async Task ShowMessageAsync(string title, string message)
     {
         var owner = _ownerProvider();
         if (owner is null)
             return;
 
-        var dialog = new CsvImportMessageWindow();
+        var dialog = new MessageWindow();
         dialog.SetMessage(title, message);
         await ShowDialogAsync(dialog, owner);
     }

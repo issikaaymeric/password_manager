@@ -17,6 +17,7 @@ public partial class MainWindowViewModel : ViewModelBase
 {
     private readonly SqliteVaultRepository _repository;
     private readonly VaultUnlockService _unlockService;
+    private readonly VaultMfaService _mfaService;
     private readonly CredentialCsvService _credentialCsvService;
     private readonly PasswordGenerator _passwordGenerator = new();
     private readonly ClipboardGuard _clipboardGuard;
@@ -35,6 +36,8 @@ public partial class MainWindowViewModel : ViewModelBase
     [ObservableProperty] private EntrySummary? _selectedEntry;
     [ObservableProperty] private string _revealedSecret = string.Empty;
     [ObservableProperty] private bool _isSecretVisible;
+    [ObservableProperty] private bool _isMfaEnabled;
+    [ObservableProperty] private string _mfaCode = string.Empty;
 
     public ObservableCollection<EntrySummary> Entries { get; } = [];
 
@@ -48,9 +51,11 @@ public partial class MainWindowViewModel : ViewModelBase
             "DragonVault");
         Directory.CreateDirectory(appDir);
         string dbPath = Path.Combine(appDir, "vault.db");
+        var mfaSecretStore = new WindowsMfaSecretStore(appDir);
 
         _repository = new SqliteVaultRepository(dbPath);
-        _unlockService = new VaultUnlockService(_repository, new Pbkdf2Kdf(), new AesGcmSecretCipher());
+        _unlockService = new VaultUnlockService(_repository, new Pbkdf2Kdf(), new AesGcmSecretCipher(), mfaSecretStore);
+        _mfaService = new VaultMfaService(_repository, mfaSecretStore);
         _credentialCsvService = new CredentialCsvService(_repository);
 
         _idleTimer = new DispatcherTimer { Interval = TimeSpan.FromMinutes(5) };
@@ -74,7 +79,9 @@ public partial class MainWindowViewModel : ViewModelBase
     private async Task InitializeAsync()
     {
         await _repository.InitializeAsync();
-        VaultExists = await _repository.GetMetadataAsync() is not null;
+        var metadata = await _repository.GetMetadataAsync();
+        VaultExists = metadata is not null;
+        IsMfaEnabled = metadata?.MfaEnabled ?? false;
         StatusMessage = VaultExists ? "Enter master password to unlock" : "Create a master password to initialize vault";
     }
 
@@ -95,8 +102,9 @@ public partial class MainWindowViewModel : ViewModelBase
                 VaultExists = true;
             }
 
-            _session = await _unlockService.UnlockAsync(MasterPassword);
+            _session = await _unlockService.UnlockWithMfaAsync(MasterPassword, MfaCode);
             MasterPassword = string.Empty;
+            MfaCode = string.Empty;
             IsUnlocked = true;
             _idleTimer.Start();
             await RefreshEntriesAsync();
@@ -105,7 +113,16 @@ public partial class MainWindowViewModel : ViewModelBase
         catch (InvalidCredentialsException)
         {
             MasterPassword = string.Empty;
-            StatusMessage = "Invalid master password.";
+            MfaCode = string.Empty;
+            StatusMessage = IsMfaEnabled
+                ? "Invalid master password, authenticator code, or recovery code."
+                : "Invalid master password.";
+        }
+        catch (CryptographicException)
+        {
+            MasterPassword = string.Empty;
+            MfaCode = string.Empty;
+            StatusMessage = "MFA secret could not be read. Try a recovery code.";
         }
     }
 
@@ -127,6 +144,7 @@ public partial class MainWindowViewModel : ViewModelBase
             _session?.Dispose();
             _session = null;
             IsUnlocked = false;
+            MfaCode = string.Empty;
 
             await _clipboardGuard.ClearIfMatchesAsync();
             StatusMessage = "Vault locked";
@@ -278,7 +296,7 @@ public partial class MainWindowViewModel : ViewModelBase
                 (report.SkippedRowCount == 0
                     ? string.Empty
                     : $" Skipped {report.SkippedRowCount} row{(report.SkippedRowCount == 1 ? string.Empty : "s")} with an empty title or password.");
-            await _dialogService.ShowCsvImportMessageAsync("CSV import complete", StatusMessage);
+            await _dialogService.ShowMessageAsync("CSV import complete", StatusMessage);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or CredentialCsvFormatException or Microsoft.Data.Sqlite.SqliteException or CryptographicException)
         {
@@ -286,7 +304,52 @@ public partial class MainWindowViewModel : ViewModelBase
                 ? " If the CSV is open in another app, close it and retry."
                 : string.Empty;
             StatusMessage = $"CSV import failed: {ex.Message}{fileLockHint}";
-            await _dialogService.ShowCsvImportMessageAsync("CSV import failed", StatusMessage);
+            await _dialogService.ShowMessageAsync("CSV import failed", StatusMessage);
+        }
+    }
+
+    [RelayCommand]
+    private async Task ManageMfaAsync()
+    {
+        var session = _session;
+        if (session is null) return;
+
+        if (!IsMfaEnabled)
+        {
+            var enrollment = _mfaService.CreateEnrollment();
+            string? code = await _dialogService.ShowMfaEnrollmentAsync(enrollment);
+            if (code is null || !ReferenceEquals(_session, session)) return;
+
+            try
+            {
+                await _mfaService.EnableAsync(session, enrollment, code);
+                IsMfaEnabled = true;
+                StatusMessage = "Authenticator MFA enabled.";
+            }
+            catch (InvalidMfaCodeException ex)
+            {
+                StatusMessage = ex.Message;
+                await _dialogService.ShowMessageAsync("MFA setup failed", ex.Message);
+            }
+            return;
+        }
+
+        string? verificationCode = await _dialogService.ShowMfaVerificationAsync(
+            "Disable MFA",
+            "Enter a current authenticator code or an unused recovery code.");
+        if (verificationCode is null || !ReferenceEquals(_session, session)) return;
+
+        try
+        {
+            await _mfaService.DisableAsync(session, verificationCode);
+            IsMfaEnabled = false;
+            StatusMessage = "Authenticator MFA disabled.";
+            await _dialogService.ShowMessageAsync("MFA disabled", StatusMessage);
+        }
+        catch (InvalidMfaCodeException ex)
+        {
+            StatusMessage = ex.Message;
+            await _dialogService.ShowMessageAsync("MFA verification failed", ex.Message);
         }
     }
 

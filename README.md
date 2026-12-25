@@ -20,7 +20,7 @@ It includes the .NET runtime and app icon; no separate .NET installation is need
 
 Vault data is stored locally at `%LOCALAPPDATA%\DragonVault\vault.db`. DragonVault does not sync data.
 
-CSV files contain passwords in plain text. DragonVault asks for confirmation before exporting; protect exported files and delete them when they are no longer needed. Imported CSV rows are added as new entries, so importing the same file more than once can create duplicates. CSV files must include a `title` (or `name`) column and a `password` column; `username` and `url` are optional.
+CSV files contain passwords in plain text. DragonVault asks for confirmation before exporting; protect exported files and delete them when they are no longer needed. Imported CSV rows are added as new entries, so importing the same file more than once can create duplicates. Rows with an empty title or password are skipped and counted in the import result. CSV files must include a `title` (or `name`) column and a `password` column; `username` and `url` are optional.
 
 ## Development
 

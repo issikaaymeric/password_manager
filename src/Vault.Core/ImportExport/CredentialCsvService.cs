@@ -9,6 +9,12 @@ namespace Vault.Core.ImportExport;
 
 public sealed record CredentialCsvEntry(string Title, string Username, string? Url, string Password);
 
+public sealed record CredentialCsvParseResult(
+    IReadOnlyList<CredentialCsvEntry> Entries,
+    int SkippedRowCount);
+
+public sealed record CredentialCsvImportReport(int ImportedCount, int SkippedRowCount);
+
 public sealed class CredentialCsvFormatException : FormatException
 {
     public CredentialCsvFormatException(string message, Exception? innerException = null)
@@ -50,15 +56,15 @@ public sealed class CredentialCsvService
         return Write(entries);
     }
 
-    public async Task<int> ImportAsync(
+    public async Task<CredentialCsvImportReport> ImportAsync(
         VaultSession activeSession,
         string csv,
         CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(activeSession);
-        var entries = Parse(csv);
+        var parsed = Parse(csv);
 
-        foreach (var entry in entries)
+        foreach (var entry in parsed.Entries)
         {
             ct.ThrowIfCancellationRequested();
             var id = Guid.NewGuid();
@@ -71,10 +77,10 @@ public sealed class CredentialCsvService
                 DateTimeOffset.UtcNow), ct);
         }
 
-        return entries.Count;
+        return new CredentialCsvImportReport(parsed.Entries.Count, parsed.SkippedRowCount);
     }
 
-    public static IReadOnlyList<CredentialCsvEntry> Parse(string csv)
+    public static CredentialCsvParseResult Parse(string csv)
     {
         ArgumentNullException.ThrowIfNull(csv);
 
@@ -96,6 +102,7 @@ public sealed class CredentialCsvService
                 ?? throw new CredentialCsvFormatException("The CSV header is missing.");
             var columns = ResolveColumns(headers);
             var entries = new List<CredentialCsvEntry>();
+            int skippedRows = 0;
 
             while (!parser.EndOfData)
             {
@@ -108,9 +115,15 @@ public sealed class CredentialCsvService
                 string title = fields[columns.Title].Trim();
                 string password = fields[columns.Password];
                 if (string.IsNullOrWhiteSpace(title))
-                    throw new CredentialCsvFormatException($"The title is empty at CSV line {parser.LineNumber}.");
+                {
+                    skippedRows++;
+                    continue;
+                }
                 if (string.IsNullOrEmpty(password))
-                    throw new CredentialCsvFormatException($"The password is empty at CSV line {parser.LineNumber}.");
+                {
+                    skippedRows++;
+                    continue;
+                }
 
                 string username = columns.Username is int usernameIndex
                     ? fields[usernameIndex]
@@ -122,7 +135,7 @@ public sealed class CredentialCsvService
                 entries.Add(new CredentialCsvEntry(title, username, url, password));
             }
 
-            return entries;
+            return new CredentialCsvParseResult(entries, skippedRows);
         }
         catch (MalformedLineException ex)
         {

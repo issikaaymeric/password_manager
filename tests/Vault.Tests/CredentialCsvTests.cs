@@ -36,15 +36,17 @@ public sealed class CredentialCsvTests
             var csvService = new CredentialCsvService(sourceRepository);
             string csv = await csvService.ExportAsync(sourceSession);
             Assert.Contains("\"Mail, \"\"Personal\"\"\"", csv);
+            csv += "No password,,,\r\n";
 
             var destinationRepository = await CreateVaultAsync(destinationDb, "DestinationMaster!1", kdf, cipher, fastKdf);
             using var destinationSession = await new VaultUnlockService(destinationRepository, kdf, cipher)
                 .UnlockAsync("DestinationMaster!1");
 
-            int imported = await new CredentialCsvService(destinationRepository)
+            var report = await new CredentialCsvService(destinationRepository)
                 .ImportAsync(destinationSession, csv);
 
-            Assert.Equal(1, imported);
+            Assert.Equal(1, report.ImportedCount);
+            Assert.Equal(1, report.SkippedRowCount);
             var summary = Assert.Single(await destinationRepository.GetAllSummariesAsync());
             var restored = await destinationRepository.GetByIdAsync(summary.Id);
             Assert.NotNull(restored);
@@ -62,12 +64,18 @@ public sealed class CredentialCsvTests
     }
 
     [Fact]
-    public void Parse_RejectsRowsWithoutRequiredValues()
+    public void Parse_SkipsRowsWithoutRequiredValues()
     {
-        Assert.Throws<CredentialCsvFormatException>(() =>
-            CredentialCsvService.Parse("title,username,password\n,alice,secret\n"));
-        Assert.Throws<CredentialCsvFormatException>(() =>
-            CredentialCsvService.Parse("title,username,password\nMail,alice,\n"));
+        var parsed = CredentialCsvService.Parse(
+            "title,username,password\nMail,alice,secret\n,alice,untitled\nNo password,alice,\n");
+
+        Assert.Single(parsed.Entries);
+        Assert.Equal(2, parsed.SkippedRowCount);
+    }
+
+    [Fact]
+    public void Parse_RejectsCsvWithoutRequiredColumns()
+    {
         Assert.Throws<CredentialCsvFormatException>(() =>
             CredentialCsvService.Parse("username,password\nalice,secret\n"));
     }
@@ -76,7 +84,7 @@ public sealed class CredentialCsvTests
     public void Parse_AcceptsCommonNameAndLoginHeaders()
     {
         var entry = Assert.Single(CredentialCsvService.Parse(
-            "\uFEFFname,url,username,password\r\nMail,https://mail.example.com,alice,secret\r\n"));
+            "\uFEFFname,url,username,password\r\nMail,https://mail.example.com,alice,secret\r\n").Entries);
 
         Assert.Equal("Mail", entry.Title);
         Assert.Equal("alice", entry.Username);

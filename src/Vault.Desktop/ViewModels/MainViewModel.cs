@@ -269,16 +269,22 @@ public partial class MainWindowViewModel : ViewModelBase
             if (!ReferenceEquals(_session, session)) return;
 
             string csv = await File.ReadAllTextAsync(path);
-            int imported = await _credentialCsvService.ImportAsync(session, csv);
+            var report = await _credentialCsvService.ImportAsync(session, csv);
             if (!ReferenceEquals(_session, session)) return;
 
             SearchQuery = string.Empty;
             await RefreshEntriesAsync();
-            StatusMessage = $"Imported {imported} credential{(imported == 1 ? string.Empty : "s")}.";
+            StatusMessage = $"Imported {report.ImportedCount} credential{(report.ImportedCount == 1 ? string.Empty : "s")}." +
+                (report.SkippedRowCount == 0
+                    ? string.Empty
+                    : $" Skipped {report.SkippedRowCount} row{(report.SkippedRowCount == 1 ? string.Empty : "s")} with an empty title or password.");
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or CredentialCsvFormatException or Microsoft.Data.Sqlite.SqliteException or CryptographicException)
         {
-            StatusMessage = $"CSV import failed: {ex.Message}";
+            string fileLockHint = ex is IOException
+                ? " If the CSV is open in another app, close it and retry."
+                : string.Empty;
+            StatusMessage = $"CSV import failed: {ex.Message}{fileLockHint}";
         }
     }
 

@@ -14,10 +14,13 @@ It includes the .NET runtime and app icon; no separate .NET installation is need
 
 - Protects saved credentials with AES-GCM encryption; unlocks the vault using a master password and PBKDF2 key derivation.
 - Create, edit, delete, search, reveal, and copy password entries; generate random passwords.
+- Import credentials from CSV files and export vault credentials to CSV.
 - Export and import encrypted vault backups.
 - Clears copied secrets after a timeout and locks the vault when its window is minimized or deactivated.
 
 Vault data is stored locally at `%LOCALAPPDATA%\DragonVault\vault.db`. DragonVault does not sync data.
+
+CSV files contain passwords in plain text. DragonVault asks for confirmation before exporting; protect exported files and delete them when they are no longer needed. Imported CSV rows are added as new entries, so importing the same file more than once can create duplicates. CSV files must include a `title` (or `name`) column and a `password` column; `username` and `url` are optional.
 
 ## Development
 

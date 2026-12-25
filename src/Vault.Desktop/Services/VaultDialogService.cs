@@ -1,4 +1,5 @@
 using Avalonia.Controls;
+using Avalonia.Platform.Storage;
 using Vault.Desktop.Models;
 using Vault.Desktop.Views;
 
@@ -45,6 +46,67 @@ public sealed class VaultDialogService : IVaultDialogService
 
         await ShowDialogAsync(dialog, owner);
         return dialog.Confirmed;
+    }
+
+    public async Task<bool> ConfirmPlaintextCsvExportAsync()
+    {
+        var owner = _ownerProvider();
+        if (owner is null)
+            return false;
+
+        var dialog = new ConfirmPlaintextCsvExportWindow();
+        await ShowDialogAsync(dialog, owner);
+        return dialog.Confirmed;
+    }
+
+    public async Task<string?> PickCsvFileToImportAsync()
+    {
+        var owner = _ownerProvider();
+        if (owner is null)
+            return null;
+
+        Interlocked.Increment(ref _openDialogCount);
+        try
+        {
+            var files = await owner.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+            {
+                Title = "Import credentials from CSV",
+                AllowMultiple = false,
+                FileTypeFilter = [new FilePickerFileType("CSV files") { Patterns = ["*.csv"] }]
+            });
+
+            return files.Count == 0 ? null : files[0].Path.LocalPath;
+        }
+        finally
+        {
+            Interlocked.Decrement(ref _openDialogCount);
+        }
+    }
+
+    public async Task<string?> PickCsvFileToExportAsync()
+    {
+        var owner = _ownerProvider();
+        if (owner is null)
+            return null;
+
+        Interlocked.Increment(ref _openDialogCount);
+        try
+        {
+            var file = await owner.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+            {
+                Title = "Export credentials to CSV",
+                SuggestedFileName = "dragonvault-credentials.csv",
+                DefaultExtension = "csv",
+                ShowOverwritePrompt = true,
+                FileTypeChoices = [new FilePickerFileType("CSV files") { Patterns = ["*.csv"] }]
+            });
+
+            return file?.Path.LocalPath;
+        }
+        finally
+        {
+            Interlocked.Decrement(ref _openDialogCount);
+        }
     }
 
     private async Task ShowDialogAsync(Window dialog, Window owner)

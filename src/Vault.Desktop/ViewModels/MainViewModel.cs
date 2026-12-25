@@ -1,9 +1,11 @@
 using System.Collections.ObjectModel;
+using System.Security.Cryptography;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Vault.Core.Crypto;
 using Vault.Core.Data;
+using Vault.Core.ImportExport;
 using Vault.Core.Models;
 using Vault.Core.Security;
 using Vault.Desktop.Models;
@@ -15,6 +17,7 @@ public partial class MainWindowViewModel : ViewModelBase
 {
     private readonly SqliteVaultRepository _repository;
     private readonly VaultUnlockService _unlockService;
+    private readonly CredentialCsvService _credentialCsvService;
     private readonly PasswordGenerator _passwordGenerator = new();
     private readonly ClipboardGuard _clipboardGuard;
     private readonly IVaultDialogService _dialogService;
@@ -48,6 +51,7 @@ public partial class MainWindowViewModel : ViewModelBase
 
         _repository = new SqliteVaultRepository(dbPath);
         _unlockService = new VaultUnlockService(_repository, new Pbkdf2Kdf(), new AesGcmSecretCipher());
+        _credentialCsvService = new CredentialCsvService(_repository);
 
         _idleTimer = new DispatcherTimer { Interval = TimeSpan.FromMinutes(5) };
         _idleTimer.Tick += async (_, _) => await LockVaultAsync();
@@ -245,6 +249,56 @@ public partial class MainWindowViewModel : ViewModelBase
         RevealedSecret = _passwordGenerator.Generate(new PasswordPolicy(Length: 24));
         IsSecretVisible = true;
         StatusMessage = "Generated CSPRNG password";
+    }
+
+    [RelayCommand]
+    private async Task ImportCsvAsync()
+    {
+        var session = _session;
+        if (session is null) return;
+
+        string? path = await _dialogService.PickCsvFileToImportAsync();
+        if (path is null || !ReferenceEquals(_session, session)) return;
+
+        try
+        {
+            string csv = await File.ReadAllTextAsync(path);
+            int imported = await _credentialCsvService.ImportAsync(session, csv);
+            if (!ReferenceEquals(_session, session)) return;
+
+            await RefreshEntriesAsync();
+            StatusMessage = $"Imported {imported} credential{(imported == 1 ? string.Empty : "s")}.";
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or CredentialCsvFormatException or Microsoft.Data.Sqlite.SqliteException or CryptographicException)
+        {
+            StatusMessage = $"CSV import failed: {ex.Message}";
+        }
+    }
+
+    [RelayCommand]
+    private async Task ExportCsvAsync()
+    {
+        var session = _session;
+        if (session is null) return;
+
+        if (!await _dialogService.ConfirmPlaintextCsvExportAsync() || !ReferenceEquals(_session, session))
+            return;
+
+        string? path = await _dialogService.PickCsvFileToExportAsync();
+        if (path is null || !ReferenceEquals(_session, session)) return;
+
+        try
+        {
+            string csv = await _credentialCsvService.ExportAsync(session);
+            if (!ReferenceEquals(_session, session)) return;
+
+            await File.WriteAllTextAsync(path, csv);
+            StatusMessage = "Credentials exported as unencrypted CSV.";
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or Microsoft.Data.Sqlite.SqliteException or CryptographicException)
+        {
+            StatusMessage = $"CSV export failed: {ex.Message}";
+        }
     }
 
     private async Task RefreshEntriesAsync()

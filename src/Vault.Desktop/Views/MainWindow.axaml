@@ -126,7 +126,8 @@
                     Background="{DynamicResource HairlineBrush}" />
 
             <Grid Grid.Column="2" Grid.Row="0"
-                  ColumnDefinitions="*,Auto"
+                  ColumnDefinitions="*,Auto,Auto,Auto"
+                  ColumnSpacing="8"
                   Margin="28,6,8,22">
                 <StackPanel Spacing="3">
                     <TextBlock Text="Your vault" FontSize="22"
@@ -135,6 +136,14 @@
                                Classes="secondary" FontSize="12" />
                 </StackPanel>
                 <Button Grid.Column="1" Classes="ghost"
+                        Content="Import CSV"
+                        Command="{Binding ImportCsvCommand}"
+                        VerticalAlignment="Center" />
+                <Button Grid.Column="2" Classes="ghost"
+                        Content="Export CSV"
+                        Command="{Binding ExportCsvCommand}"
+                        VerticalAlignment="Center" />
+                <Button Grid.Column="3" Classes="ghost"
                         Content="Lock Vault"
                         Command="{Binding LockVaultCommand}"
                         VerticalAlignment="Center" />
